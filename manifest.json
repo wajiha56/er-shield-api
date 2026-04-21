@@ -1,0 +1,15 @@
+{
+  "name": "ER-Shield Scanner",
+  "short_name": "ER-Shield",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#2ecc71",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3063/3063205.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

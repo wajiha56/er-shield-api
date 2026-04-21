@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ER-Shield | GMC Official Security</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        :root { --success: #2ecc71; --danger: #e74c3c; --exit: #3498db; --warning: #f1c40f; --bg: #f5f6fa; --card: #ffffff; --text: #2f3640; --border: #dcdde1; }
+        .dark-mode { --bg: #1e272e; --card: #2f3640; --text: #f5f6fa; --border: #485460; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; align-items: center; min-height: 100vh; transition: 0.4s; overflow-x: hidden; }
+        
+        #theme-btn { position: fixed; top: 15px; right: 15px; border: none; background: var(--card); border: 1px solid var(--border); padding: 12px; border-radius: 50%; cursor: pointer; z-index: 1001; }
+        #login-screen { background: var(--card); padding: 25px; border-radius: 30px; box-shadow: 0 20px 50px rgba(0,0,0,0.1); margin-top: 40px; width: 90%; max-width: 350px; text-align: center; }
+        
+        .key-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+        .key { height: 65px; border-radius: 20px; border: none; background: #dcdde1; font-size: 24px; font-weight: bold; cursor: pointer; color: #2f3640; transition: 0.1s; box-shadow: 0 4px 0 #bcbfc2; }
+        .key:active { transform: translateY(4px); box-shadow: none; background: var(--exit); color: white; }
+        
+        #main-interface, #admin-interface { display: none; width: 100%; text-align: center; padding-top: 10px; }
+        .scanner-frame { width: 92%; max-width: 400px; margin: 15px auto; border-radius: 25px; overflow: hidden; border: 6px solid white; box-shadow: 0 10px 30px rgba(0,0,0,0.2); background: #000; position: relative; }
+        
+        .mode-box { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 15px; }
+        .btn-group { display: flex; gap: 15px; }
+        .mode-btn { padding: 15px 30px; border-radius: 50px; border: none; font-weight: bold; font-size: 16px; cursor: pointer; }
+        .in-active { background: var(--success); color: white; }
+        .out-active { background: var(--exit); color: white; }
+        .m-inactive { background: #dcdde1; color: #7f8c8d; }
+        
+        .submit-btn { width: 85%; padding: 18px; background: var(--success); color: white; border: none; border-radius: 15px; font-weight: bold; font-size: 18px; margin-top: 10px; }
+        .stat-card { background: var(--card); padding: 20px; border-radius: 20px; min-width: 140px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); flex: 1; border: 1px solid var(--border); }
+        
+        #overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9999; color: white; text-align: center; }
+        #res-icon { font-size: 150px; }
+        #res-msg { font-size: 24px; font-weight: bold; margin-top: 10px; padding: 0 20px; }
+    </style>
+</head>
+<body onmousemove="resetIdleTimer()" onclick="resetIdleTimer()" onkeydown="resetIdleTimer()" ontouchstart="resetIdleTimer()">
+    <button id="theme-btn" onclick="toggleTheme()">🌙</button>
+
+    <div id="login-screen">
+        <h2>Security Pin</h2>
+        <div id="dots" style="font-size: 30px; margin: 15px; letter-spacing: 10px; color: #bdc3c7;">____</div>
+        <div class="key-grid">
+            <button class="key" onclick="press('1')">1</button><button class="key" onclick="press('2')">2</button><button class="key" onclick="press('3')">3</button>
+            <button class="key" onclick="press('4')">4</button><button class="key" onclick="press('5')">5</button><button class="key" onclick="press('6')">6</button>
+            <button class="key" onclick="press('7')">7</button><button class="key" onclick="press('8')">8</button><button class="key" onclick="press('9')">9</button>
+            <button class="key" style="background:#e17055; color:white;" onclick="clr()">×</button>
+            <button class="key" onclick="press('0')">0</button>
+            <button class="key" style="background:var(--success); color:white" onclick="auth()">OK</button>
+        </div>
+    </div>
+
+    <div id="main-interface">
+        <h2>🏥 GUARD SCANNER</h2>
+        <div class="mode-box">
+            <div class="btn-group">
+                <button id="btnIn" class="mode-btn in-active" onclick="setMode('entry')">📥 IN</button>
+                <button id="btnOut" class="mode-btn m-inactive" onclick="setMode('exit')">📤 OUT</button>
+            </div>
+            <button id="trauma-btn" onclick="toggleTrauma()" style="width: 85%; background: #dcdde1; border-radius: 15px; padding: 12px; font-weight: 800; border: none;">🏥 TRAUMA MODE (OFF)</button>
+        </div>
+        <div class="scanner-frame"><div id="reader"></div></div>
+        <div style="margin: 20px;">
+            <input type="text" id="manual-entry" placeholder="TYPE ID" style="width: 80%; padding: 15px; border-radius: 15px; border: 2px solid var(--border); font-size: 20px; text-align: center;">
+            <button class="submit-btn" onclick="handleManualSubmit()">SUBMIT SCAN 🚀</button>
+        </div>
+    </div>
+
+    <div id="admin-interface">
+        <h2>📊 EXECUTIVE DASHBOARD</h2>
+        <div style="display: flex; gap: 15px; padding: 15px; flex-wrap: wrap; justify-content: center;">
+            <div class="stat-card"><h3>INSIDE</h3><h1 id="stat-inside" style="color:var(--success)">0</h1></div>
+            <div class="stat-card"><h3>TRAFFIC</h3><h1 id="stat-traffic" style="color:var(--exit)">0</h1></div>
+            <div class="stat-card"><h3>CAPACITY</h3><h1 id="stat-capacity" style="color:var(--danger)">0%</h1></div>
+        </div>
+        <button class="submit-btn" style="background:#2c3e50; margin-bottom: 10px;" onclick="downloadReport()">📥 DOWNLOAD SHIFT REPORT</button>
+        <button class="submit-btn" style="width: 200px; background:var(--exit)" onclick="logoutUser()">LOGOUT ADMIN</button>
+    </div>
+
+    <div id="overlay"><div id="res-icon"></div><div id="res-msg"></div></div>
+
+    <script>
+       const BASE_URL = "https://er-shield-api.onrender.com";
+        let currentMode = 'entry', isTraumaMode = false, pin = "", isProcessing = false;
+        let idleTimer, statsInterval, wakeLock = null;
+        const scanner = new Html5Qrcode("reader");
+
+        // SOUND EFFECTS
+        const sounds = {
+            success: new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3'),
+            error: new Audio('https://assets.mixkit.co/active_storage/sfx/2959/2959-preview.mp3'),
+            exit: new Audio('https://assets.mixkit.co/active_storage/sfx/2190/2190-preview.mp3')
+        };
+
+        // --- URDU VOICE ENGINE ---
+        function speakUrdu(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ur-PK'; // Urdu Language
+            utterance.rate = 0.8;    // Slightly slow for clarity
+            utterance.pitch = 1;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function resetIdleTimer() {
+            clearTimeout(idleTimer);
+            if(localStorage.getItem('er_token')) {
+                idleTimer = setTimeout(() => { logoutUser(); }, 900000); 
+            }
+        }
+
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        const getHeaders = () => ({
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('er_token')}`,
+            'ngrok-skip-browser-warning': 'true'
+        });
+
+        async function fetchStats() {
+            try {
+                const res = await fetch(`${BASE_URL}/api/stats`, { headers: getHeaders() });
+                if (res.ok) {
+                    const data = await res.json();
+                    document.getElementById('stat-inside').innerText = data.total_inside;
+                    document.getElementById('stat-traffic').innerText = data.daily_traffic;
+                    document.getElementById('stat-capacity').innerText = data.capacity_percentage + "%";
+                }
+            } catch (e) { console.error("Stats fail", e); }
+        }
+
+        async function downloadReport() {
+            try {
+                const res = await fetch(`${BASE_URL}/api/export`, { headers: getHeaders() });
+                if (res.ok) {
+                    const blob = await res.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `ER_Report_${new Date().toISOString().slice(0,10)}.csv`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    a.remove();
+                }
+            } catch (e) { alert("Download error"); }
+        }
+
+        function logoutUser() {
+            if (wakeLock) wakeLock.release();
+            clearInterval(statsInterval);
+            clearTimeout(idleTimer);
+            localStorage.removeItem('er_token');
+            location.reload();
+        }
+
+        function press(n) { if(pin.length < 4) { pin += n; update(); } resetIdleTimer(); }
+        function update() { document.getElementById('dots').innerText = "*".repeat(pin.length) + "_".repeat(4-pin.length); }
+        function clr() { pin = ""; update(); resetIdleTimer(); }
+
+        async function auth() {
+            try {
+                const res = await fetch(`${BASE_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: pin })
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('er_token', data.access_token);
+                    const payload = JSON.parse(atob(data.access_token.split('.')[1]));
+                    document.getElementById('login-screen').style.display = 'none';
+                    if(payload.role === 'admin') {
+                        document.getElementById('admin-interface').style.display = 'block';
+                        document.getElementById('main-interface').style.display = 'none';
+                        fetchStats();
+                        statsInterval = setInterval(fetchStats, 10000);
+                    } else {
+                        document.getElementById('main-interface').style.display = 'block';
+                        document.getElementById('admin-interface').style.display = 'none';
+                        startCamera();
+                        requestWakeLock();
+                    }
+                    resetIdleTimer();
+                } else { alert("Invalid PIN"); clr(); }
+            } catch (e) { alert("Server Down"); }
+        }
+
+        async function startCamera() {
+            const config = { fps: 20, qrbox: { width: 250, height: 250 } };
+            const devices = await Html5Qrcode.getCameras();
+            if(devices.length > 0) await scanner.start(devices[devices.length-1].id, config, (txt) => { if (!isProcessing) autoScan(txt); });
+        }
+
+        async function autoScan(id) {
+            isProcessing = true; scanner.pause(true);
+            await process(id);
+            setTimeout(() => { isProcessing = false; scanner.resume(); resetIdleTimer(); }, 3500); // 3.5s delay for audio to finish
+        }
+
+        async function process(id) {
+            try {
+                let res = (currentMode === 'exit') ? 
+                    await fetch(`${BASE_URL}/exit/${id}`, { headers: getHeaders() }) :
+                    await fetch(`${BASE_URL}/scan-pro`, { 
+                        method: 'POST', 
+                        headers: getHeaders(), 
+                        body: JSON.stringify({ patient_id: id, is_trauma: isTraumaMode }) 
+                    });
+                
+                const data = await res.json();
+
+                // VOICE LOGIC
+                if(data.screen_color === 'GREEN') {
+                    sounds.success.play();
+                    speakUrdu("Khush amdeed! Aap andar ja sakte hain.");
+                } else if(data.screen_color === 'BLUE') {
+                    sounds.exit.play();
+                    speakUrdu("Shukriya! Aap ki wapsi record ho gayi hai.");
+                } else if(data.screen_color === 'RED') {
+                    sounds.error.play();
+                    if(data.message === "LIMIT FULL") {
+                        speakUrdu("Maazrat! Attendants ki limit poori ho chuki hai.");
+                    } else if(data.message === "EXPIRED: OLD SLIP") {
+                        speakUrdu("Ye parchi purani ho chuki hai. Nayi parchi layein.");
+                    } else {
+                        speakUrdu("Ghalat parchi! Reception se rabta karein.");
+                    }
+                }
+
+                renderResult(data.screen_color, data.icon, data.message);
+            } catch(e) { renderResult('YELLOW', '💾', 'OFFLINE'); }
+        }
+
+        function renderResult(color, icon, msg) {
+            const overlay = document.getElementById('overlay');
+            overlay.style.display = 'flex';
+            const colors = { 'GREEN': '#2ecc71', 'BLUE': '#3498db', 'YELLOW': '#f39c12', 'RED': '#e74c3c' };
+            overlay.style.backgroundColor = colors[color] || '#e74c3c';
+            document.getElementById('res-icon').innerText = icon;
+            document.getElementById('res-msg').innerText = msg;
+            setTimeout(() => { overlay.style.display = 'none'; }, 3000);
+        }
+
+        function setMode(m) {
+            currentMode = m;
+            document.getElementById('btnIn').className = m === 'entry' ? 'mode-btn in-active' : 'mode-btn m-inactive';
+            document.getElementById('btnOut').className = m === 'exit' ? 'mode-btn out-active' : 'mode-btn m-inactive';
+            resetIdleTimer();
+        }
+
+        function toggleTrauma() {
+            isTraumaMode = !isTraumaMode;
+            document.getElementById('trauma-btn').style.background = isTraumaMode ? '#e74c3c' : '#dcdde1';
+            document.getElementById('trauma-btn').style.color = isTraumaMode ? 'white' : 'black';
+            document.getElementById('trauma-btn').innerText = isTraumaMode ? '🏥 TRAUMA MODE (ON)' : '🏥 TRAUMA MODE (OFF)';
+            resetIdleTimer();
+        }
+
+        function toggleTheme() { document.body.classList.toggle('dark-mode'); resetIdleTimer(); }
+        
+        function handleManualSubmit() { 
+            const val = document.getElementById('manual-entry').value.toUpperCase().trim(); 
+            if(val) autoScan(val); 
+            resetIdleTimer();
+        }
+
+        document.addEventListener('visibilitychange', async () => {
+            if (wakeLock !== null && document.visibilityState === 'visible') {
+                await requestWakeLock();
+            }
+        });
+    </script>
+</body>
+</html>
